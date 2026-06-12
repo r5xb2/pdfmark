@@ -1,0 +1,21 @@
+
+1. 刪除並重建環境 (修正 Python 版本)
+Python 3.13 目前與許多 CUDA 算子尚不完全相容。我們退回到最穩定的 3.10。
+
+Bash
+# 退出目前環境
+conda deactivate
+
+# 刪除舊的環境 (確保乾淨)
+conda remove -n marker_env --all -y
+
+# 重新建立 Python 3.10 環境
+conda create -n marker_env python=3.10 -y
+
+# 激活新環境
+conda activate marker_env
+2. 精確安裝相容的 PyTorch 版本
+不要直接 pip install torch。我們要明確指定下載與 CUDA 12.1（最穩定版）或 12.4 對齊的版本。針對你的 3070，建議使用 CUDA 12.1 版本：
+
+Bash
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org

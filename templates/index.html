@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marker-PDF Web Converter</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-dark bg-dark px-3">
+  <span class="navbar-brand mb-0 h1"><i class="bi bi-file-earmark-pdf"></i> Marker-PDF Web Converter</span>
+  <div class="d-flex align-items-center gap-3">
+    <a href="/help" class="btn btn-outline-light btn-sm" target="_blank"><i class="bi bi-book"></i> 使用說明</a>
+    <span class="badge {{ 'bg-success' if is_local else 'bg-info' }} fs-6">
+      {{ '本機模式' if is_local else '遠端模式' }}
+    </span>
+  </div>
+</nav>
+
+<div class="main-layout">
+
+  <!-- ── Left Sidebar: Settings ── -->
+  <aside class="sidebar" id="sidebar">
+    <h5 class="sidebar-title"><i class="bi bi-gear"></i> 設定面板</h5>
+
+    <div class="accordion" id="settingsAccordion">
+
+      <!-- General -->
+      <div class="accordion-item">
+        <h2 class="accordion-header">
+          <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseGeneral">一般設定</button>
+        </h2>
+        <div id="collapseGeneral" class="accordion-collapse collapse show" data-bs-parent="#settingsAccordion">
+          <div class="accordion-body">
+            <div class="mb-2">
+              <label class="form-label">輸出格式</label>
+              <select id="cfgOutputFormat" class="form-select form-select-sm">
+                <option value="markdown">Markdown</option>
+                <option value="json">JSON</option>
+                <option value="html">HTML</option>
+              </select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">頁面範圍</label>
+              <input id="cfgPageRange" class="form-control form-control-sm" placeholder="e.g. 0-5,10">
+            </div>
+            <div class="form-check mb-1">
+              <input id="cfgForceOcr" class="form-check-input" type="checkbox">
+              <label class="form-check-label" for="cfgForceOcr">Force OCR</label>
+            </div>
+            <div class="form-check mb-1">
+              <input id="cfgDisableImageExtraction" class="form-check-input" type="checkbox">
+              <label class="form-check-label" for="cfgDisableImageExtraction">停用圖片提取</label>
+            </div>
+            <div class="form-check mb-1">
+              <input id="cfgPaginateOutput" class="form-check-input" type="checkbox">
+              <label class="form-check-label" for="cfgPaginateOutput">分頁輸出</label>
+            </div>
+            <div class="form-check mb-1">
+              <input id="cfgHtmlTablesInMarkdown" class="form-check-input" type="checkbox">
+              <label class="form-check-label" for="cfgHtmlTablesInMarkdown">
+                以 HTML 格式輸出表格
+                <i class="bi bi-info-circle text-muted" title="將 Markdown 表格改為 HTML &lt;table&gt; 格式，適合含多欄/合併儲存格的技術規格書（GFM 不支援 colspan/rowspan）。"></i>
+              </label>
+            </div>
+            <div class="form-check mb-1">
+              <input id="cfgDebug" class="form-check-input" type="checkbox">
+              <label class="form-check-label" for="cfgDebug">Debug 模式</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Performance -->
+      <div class="accordion-item">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePerf">效能設定</button>
+        </h2>
+        <div id="collapsePerf" class="accordion-collapse collapse" data-bs-parent="#settingsAccordion">
+          <div class="accordion-body">
+            <div class="mb-2">
+              <label class="form-label">計算裝置</label>
+              <select id="cfgTorchDevice" class="form-select form-select-sm">
+                <option value="cuda">CUDA (GPU)</option>
+                <option value="cpu">CPU</option>
+              </select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Layout Batch Size</label>
+              <input id="cfgLayoutBatch" type="number" class="form-control form-control-sm" min="1">
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Detection Batch Size</label>
+              <input id="cfgDetectionBatch" type="number" class="form-control form-control-sm" min="1">
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Recognition Batch Size</label>
+              <input id="cfgRecognitionBatch" type="number" class="form-control form-control-sm" min="1">
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Table Rec. Batch Size</label>
+              <input id="cfgTableRecBatch" type="number" class="form-control form-control-sm" min="1">
+            </div>
+            <div class="mb-2">
+              <label class="form-label">High-res DPI</label>
+              <input id="cfgHighresDpi" type="number" class="form-control form-control-sm" min="72">
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Low-res DPI</label>
+              <input id="cfgLowresDpi" type="number" class="form-control form-control-sm" min="72">
+            </div>
+            <div class="mb-2">
+              <label class="form-label">PDFText Workers</label>
+              <input id="cfgPdftextWorkers" type="number" class="form-control form-control-sm" min="1">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LLM -->
+      <div class="accordion-item">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLlm">LLM 設定</button>
+        </h2>
+        <div id="collapseLlm" class="accordion-collapse collapse" data-bs-parent="#settingsAccordion">
+          <div class="accordion-body">
+            <div class="form-check mb-2">
+              <input id="cfgLlmEnabled" class="form-check-input" type="checkbox">
+              <label class="form-check-label" for="cfgLlmEnabled">啟用 LLM</label>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Provider</label>
+              <select id="cfgLlmProvider" class="form-select form-select-sm">
+                <option value="google_gemini">Google Gemini</option>
+                <option value="openai">OpenAI</option>
+                <option value="claude">Claude</option>
+                <option value="ollama">Ollama</option>
+              </select>
+            </div>
+
+            <!-- Gemini -->
+            <div id="llm-google_gemini" class="llm-provider-section active">
+              <h6 class="mt-2 mb-1 text-primary">Google Gemini</h6>
+              <div class="mb-2">
+                <label class="form-label">API Key</label>
+                <input id="cfgGeminiKey" type="password" class="form-control form-control-sm" placeholder="AIza...">
+              </div>
+              <div class="mb-2">
+                <label class="form-label">Model</label>
+                <input id="cfgGeminiModel" class="form-control form-control-sm" value="gemini-2.0-flash">
+              </div>
+              <div class="mb-2">
+                <label class="form-label">Timeout (s)</label>
+                <input id="cfgGeminiTimeout" type="number" class="form-control form-control-sm" value="30">
+              </div>
+            </div>
+
+            <!-- OpenAI -->
+            <div id="llm-openai" class="llm-provider-section">
+              <h6 class="mt-2 mb-1 text-primary">OpenAI</h6>
+              <div class="mb-2">
+                <label class="form-label">API Key</label>
+                <input id="cfgOpenaiKey" type="password" class="form-control form-control-sm" placeholder="sk-...">
+              </div>
+              <div class="mb-2">
+                <label class="form-label">Model</label>
+                <input id="cfgOpenaiModel" class="form-control form-control-sm" value="gpt-4o-mini">
+              </div>
+              <div class="mb-2">
+                <label class="form-label">Base URL</label>
+                <input id="cfgOpenaiBaseUrl" class="form-control form-control-sm" value="https://api.openai.com/v1">
+              </div>
+            </div>
+
+            <!-- Claude -->
+            <div id="llm-claude" class="llm-provider-section">
+              <h6 class="mt-2 mb-1 text-primary">Claude</h6>
+              <div class="mb-2">
+                <label class="form-label">API Key</label>
+                <input id="cfgClaudeKey" type="password" class="form-control form-control-sm" placeholder="sk-ant-...">
+              </div>
+              <div class="mb-2">
+                <label class="form-label">Model</label>
+                <input id="cfgClaudeModel" class="form-control form-control-sm" value="claude-3-7-sonnet-20250219">
+              </div>
+              <div class="mb-2">
+                <label class="form-label">Max Tokens</label>
+                <input id="cfgClaudeMaxTokens" type="number" class="form-control form-control-sm" value="8192">
+              </div>
+            </div>
+
+            <!-- Ollama -->
+            <div id="llm-ollama" class="llm-provider-section">
+              <h6 class="mt-2 mb-1 text-primary">Ollama</h6>
+              <div class="mb-2">
+                <label class="form-label">Base URL</label>
+                <input id="cfgOllamaUrl" class="form-control form-control-sm" value="http://localhost:11434">
+              </div>
+              <div class="mb-2">
+                <label class="form-label">模型</label>
+                <div class="input-group input-group-sm">
+                  <select id="cfgOllamaModel" class="form-select form-select-sm">
+                    <option value="">-- 請先取得模型列表 --</option>
+                  </select>
+                  <button class="btn btn-outline-secondary" type="button" onclick="fetchOllamaModels()" title="重新整理模型列表">
+                    <i class="bi bi-arrow-clockwise"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="mb-2">
+                <label class="form-label">Timeout (秒)</label>
+                <input id="cfgOllamaTimeout" type="number" class="form-control form-control-sm" value="120" min="10">
+              </div>
+              <div class="mb-2">
+                <label class="form-label">
+                  重試等待時間 (retry_wait_time, 秒)
+                  <i class="bi bi-info-circle text-muted" title="LLM 請求失敗後的重試間隔。Ollama runner 崩潰後需要 2-4 秒重啟，建議設 5s 以上。"></i>
+                </label>
+                <input id="cfgOllamaRetryWait" type="number" class="form-control form-control-sm" value="5" min="1" max="30">
+              </div>
+              <div class="mb-2">
+                <label class="form-label">
+                  Context 長度 (num_ctx)
+                  <i class="bi bi-info-circle text-muted" title="KV 快取大小。值越小越省 VRAM，讓更多層存入 GPU 加速推理。marker-pdf 每頁約需 2048-4096 token。"></i>
+                </label>
+                <select id="cfgOllamaNumCtx" class="form-select form-select-sm">
+                  <option value="2048">2048 (最省 VRAM)</option>
+                  <option value="4096" selected>4096 (建議)</option>
+                  <option value="8192">8192</option>
+                  <option value="16384">16384</option>
+                  <option value="32768">32768 (Ollama 預設, 耗 VRAM)</option>
+                </select>
+              </div>
+              <div class="mb-2">
+                <label class="form-label">
+                  影像最大像素 (max_image_px)
+                  <i class="bi bi-info-circle text-muted" title="傳送給 Ollama 前的影像縮放上限（最長邊）。768px ≈ 9 tiles → 2304 visual tokens，搭配 num_ctx=8192 是 RTX 5090 的穩定組合；1280px 需 num_ctx≥16384 否則 KV Cache 溢位卡死。"></i>
+                </label>
+                <select id="cfgOllamaMaxImagePx" class="form-select form-select-sm">
+                  <option value="640">640px (最省)</option>
+                  <option value="768" selected>768px (穩定建議)</option>
+                  <option value="1280">1280px (需 num_ctx≥16384)</option>
+                  <option value="1920">1920px</option>
+                  <option value="2560">2560px (無限制風險)</option>
+                </select>
+              </div>
+              <div class="mb-2">
+                <label class="form-label">GPU 層數</label>
+                <select id="cfgOllamaNumGpu" class="form-select form-select-sm">
+                  <option value="-1">自動 (全部載入 GPU)</option>
+                  <option value="0">僅 CPU</option>
+                  <option value="999">自訂</option>
+                </select>
+                <input id="cfgOllamaNumGpuCustom" type="number" class="form-control form-control-sm mt-1" min="1" placeholder="自訂層數" style="display:none">
+              </div>
+              <button id="btnOllamaTest" class="btn btn-sm btn-outline-info w-100 mt-1" onclick="testOllamaConnection()">
+                <i class="bi bi-wifi"></i> 測試連線
+              </button>
+              <div id="ollamaTestResult" class="mt-1 small"></div>
+            </div>
+
+            <!-- 進階 LLM 處理器 -->
+            <hr class="my-2">
+            <details>
+              <summary class="fw-semibold small text-secondary mb-2" style="cursor:pointer">進階 LLM 處理器 <i class="bi bi-chevron-down"></i></summary>
+              <div class="mt-2 ps-1">
+                <div class="form-check mb-1">
+                  <input id="cfgLlmImgDesc" class="form-check-input" type="checkbox">
+                  <label class="form-check-label small" for="cfgLlmImgDesc">
+                    圖片描述 (LLMImageDescriptionProcessor)
+                    <i class="bi bi-info-circle text-muted" title="為每張圖片產生 alt-text，適合含大量圖表的文件。會增加轉換時間。"></i>
+                  </label>
+                </div>
+                <div class="form-check mb-1">
+                  <input id="cfgLlmTableMerge" class="form-check-input" type="checkbox">
+                  <label class="form-check-label small" for="cfgLlmTableMerge">
+                    跨頁表格合併 (LLMTableMergeProcessor)
+                    <i class="bi bi-info-circle text-muted" title="自動合併被分割到多頁的同一表格。適合跨頁長表格的規格文件。"></i>
+                  </label>
+                </div>
+                <div class="form-check mb-2">
+                  <input id="cfgLlmPageCorrection" class="form-check-input" type="checkbox">
+                  <label class="form-check-label small" for="cfgLlmPageCorrection">
+                    逐頁校正 (LLMPageCorrectionProcessor)
+                    <i class="bi bi-info-circle text-muted" title="用 LLM 逐頁校正 OCR 錯誤，適合掃描品質較差的 PDF。大幅增加轉換時間。"></i>
+                  </label>
+                </div>
+                <div class="mb-2 ms-4">
+                  <label class="form-label small">文件類型 / Prompt 預設</label>
+                  <select id="cfgPromptPreset" class="form-select form-select-sm" onchange="applyPromptPreset(this.value)">
+                    <option value="general">通用型（防幻覺，最穩定）</option>
+                    <option value="datasheet">Datasheet（表格/規格值優先）</option>
+                    <option value="academic">論文・協會規範（公式/引用優先）</option>
+                    <option value="custom">自訂（手動編輯 Prompt）</option>
+                  </select>
+                  <small id="presetHint" class="text-muted d-block mt-1"></small>
+                </div>
+                <div class="mb-2 ms-4">
+                  <label class="form-label small" for="cfgPageCorrectionPrompt">
+                    頁面校正 Prompt
+                    <span id="presetPromptBadge" class="badge bg-secondary ms-1">預設</span>
+                    <i class="bi bi-info-circle text-muted" title="選「自訂」時可手動編輯。其他預設時此欄位顯示預設內容（唯讀），實際使用伺服器端的預設文字。請勿在 Prompt 中指定 JSON 格式（marker 有固定 schema）。"></i>
+                  </label>
+                  <textarea id="cfgPageCorrectionPrompt" class="form-control form-control-sm font-monospace" rows="5" placeholder="自訂 Prompt（選「自訂」才可編輯）" readonly></textarea>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small">
+                    表格每批最大行數 (max_rows_per_batch)
+                    <i class="bi bi-info-circle text-muted" title="LLM 每次處理的最大表格行數。值越小越穩定但較慢。預設 40（marker 原始預設 60）。"></i>
+                  </label>
+                  <input id="cfgTableMaxRowsPerBatch" type="number" class="form-control form-control-sm" min="10" max="175">
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small">
+                    表格最大行數限制 (max_table_rows)
+                    <i class="bi bi-info-circle text-muted" title="超過此行數的表格跳過 LLM 處理。值越小越穩定。預設 120（marker 原始預設 175）。"></i>
+                  </label>
+                  <input id="cfgTableMaxRows" type="number" class="form-control form-control-sm" min="20" max="300">
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary w-100 mt-3" onclick="saveConfig()">
+      <i class="bi bi-save"></i> 儲存設定
+    </button>
+    <button id="btnResetConfig" class="btn btn-outline-warning w-100 mt-2" onclick="resetConfig()">
+      <i class="bi bi-arrow-counterclockwise"></i> 恢復預設值
+    </button>
+  </aside>
+
+  <!-- ── Right Main Panel ── -->
+  <main class="main-content">
+
+    <!-- File Selection -->
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-folder2-open"></i> 檔案選擇</div>
+      <div class="card-body">
+
+        {% if is_local %}
+        <!-- Local: Folder browser -->
+        <div class="input-group mb-2">
+          <input id="browsePathInput" class="form-control" placeholder="輸入資料夾路徑，例如 /home/cetest/pdfs" value="{{ home_dir }}">
+          <button class="btn btn-outline-secondary" onclick="browsePath()"><i class="bi bi-search"></i> 瀏覽</button>
+        </div>
+        <div class="mb-2">
+          <button class="btn btn-sm btn-outline-primary me-1" onclick="selectAllFiles()">全選</button>
+          <button class="btn btn-sm btn-outline-secondary me-1" onclick="deselectAllFiles()">取消全選</button>
+          <span id="selectedCount" class="text-muted">已選 0 個檔案</span>
+        </div>
+        <div id="fileList" class="file-list"></div>
+        {% else %}
+        <!-- Remote: Upload zone -->
+        <div id="uploadZone" class="upload-zone">
+          <i class="bi bi-cloud-arrow-up" style="font-size:2.5rem;color:#6c757d"></i>
+          <p class="mb-0 mt-2">拖曳檔案到此處，或點擊選擇檔案</p>
+          <small class="text-muted">支援 PDF, PNG, JPG, DOCX, PPTX, EPUB 等（最大 200MB）</small>
+        </div>
+        <div id="uploadFileInfo" class="mt-2" style="display:none">
+          <i class="bi bi-file-earmark-check text-success"></i>
+          <span id="uploadFileName" class="fw-bold"></span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Convert Control -->
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-play-circle"></i> 轉換控制</div>
+      <div class="card-body">
+
+        <!-- Engine selector (only shown when MinerU is enabled) -->
+        {% if mineru_enabled %}
+        <div class="mb-3" id="engineSelectorWrap">
+          <label class="form-label fw-bold mb-1">轉換引擎</label>
+          <div class="btn-group w-100" role="group" aria-label="轉換引擎選擇">
+            <input type="radio" class="btn-check" name="engineSelect" id="engineMarker" value="marker" checked>
+            <label class="btn btn-outline-primary" for="engineMarker">
+              <i class="bi bi-bookmark-fill"></i> Marker
+            </label>
+            <input type="radio" class="btn-check" name="engineSelect" id="engineMineru" value="mineru">
+            <label class="btn btn-outline-success" for="engineMineru">
+              <i class="bi bi-cpu"></i> MinerU
+            </label>
+          </div>
+        </div>
+        <!-- MinerU backend selector (hidden unless MinerU selected) -->
+        <div id="mineruOptions" class="mb-3 d-none">
+          <label class="form-label">MinerU 後端</label>
+          <select class="form-select form-select-sm" id="mineruBackend">
+            <option value="pipeline">Pipeline（快速，無 VLM）</option>
+            <option value="hybrid-auto-engine">Hybrid（VLM，精度最高，首次需 ~60s）</option>
+          </select>
+          <div class="form-text text-muted">
+            <i class="bi bi-info-circle"></i>
+            Hybrid 模式使用 VLM（InternVL2）進行頁面分析，中文/科學文件效果顯著提升。
+          </div>
+        </div>
+        {% endif %}
+
+        <button id="btnConvert" class="btn btn-success btn-lg w-100 mb-3" onclick="startConvert()">
+          <i class="bi bi-lightning-charge"></i> 開始轉換
+        </button>
+
+        <!-- Progress -->
+        <div class="mb-2">
+          <div class="progress" style="height:24px">
+            <div id="progressBarFill" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width:0%">0%</div>
+          </div>
+          <small id="progressStage" class="text-muted"></small>
+        </div>
+
+        <!-- Queue -->
+        <div id="conversionQueue"></div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-clock-history"></i> 轉換歷史</div>
+      <div class="card-body p-0">
+        <div id="historyList">
+          <div class="p-3 text-muted text-center">暫無記錄</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Toast Container -->
+<div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+
+<script>
+  const IS_LOCAL = {{ 'true' if is_local else 'false' }};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

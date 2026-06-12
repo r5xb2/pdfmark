@@ -1,0 +1,104 @@
+{
+  "general": {
+    "output_format": "markdown",
+    "output_dir": "./converted",
+    "page_range": "",
+    "force_ocr": false,
+    "strip_existing_ocr": false,
+    "disable_image_extraction": false,
+    "disable_multiprocessing": true,
+    "paginate_output": false,
+    "html_tables_in_markdown": true,
+    "debug": false
+  },
+  "performance": {
+    "torch_device": "cuda",
+    "layout_batch_size": 8,
+    "detection_batch_size": 8,
+    "recognition_batch_size": 16,
+    "table_recognition_batch_size": 4,
+    "highres_image_dpi": 300,
+    "lowres_image_dpi": 96,
+    "pdftext_workers": 4
+  },
+  "llm": {
+    "enabled": true,
+    "provider": "openai",
+    "max_concurrency": 5,
+    "google_gemini": {
+      "api_key": "",
+      "model_name": "gemma-4-31b-it",
+      "timeout": 60,
+      "max_retries": 2,
+      "max_output_tokens": null,
+      "thinking_budget": null
+    },
+    "openai": {
+      "api_key": "",
+      "model": "llama-4-scout-17b-16e-instruct",
+      "base_url": "https://api.groq.com/openai/v1",
+      "timeout": 30
+    },
+    "claude": {
+      "api_key": "",
+      "model_name": "claude-3-7-sonnet-20250219",
+      "max_tokens": 8192,
+      "timeout": 30
+    },
+    "ollama": {
+      "base_url": "http://localhost:11434",
+      "model": "gemma4:e4b",
+      "timeout": 240,
+      "num_gpu": -1,
+      "num_ctx": 8192,
+      "max_image_px": 768,
+      "retry_wait_time": 5
+    },
+    "processors": {
+      "llm_image_description": false,
+      "llm_table_merge": true,
+      "llm_page_correction": true,
+      "prompt_preset": "general",
+      "page_correction_prompt": "You are a text reformatting expert. Your sole task is to clean up and reformat the provided text blocks without altering, adding, or removing any of the original wording or meaning. Ignore minor layout glitches like stray <i> tags.\n\n[CRITICAL RULE]\nIf the input page consists primarily of images, diagrams, or illustrations with no substantial readable text, output EXACTLY \"no_corrections\" and nothing else.\n\n[CONSTRAINTS]\n- Do NOT generate any placeholder headings (e.g., # Title), generic bullet lists, or bold templates.\n- Only output text that is explicitly and clearly present in the source. Do not invent or assume any content.",
+      "table_max_rows_per_batch": 15,
+      "table_max_rows": 120
+    }
+  },
+  "server": {
+    "host": "0.0.0.0",
+    "port": 5000,
+    "max_upload_size_mb": 200,
+    "allowed_extensions": [
+      "pdf",
+      "png",
+      "jpg",
+      "jpeg",
+      "gif",
+      "bmp",
+      "tiff",
+      "webp",
+      "pptx",
+      "docx",
+      "xlsx",
+      "html",
+      "epub"
+    ],
+    "max_queue_size": 10
+  },
+  "conversion": {
+    "max_seconds": 10800,
+    "idle_output_seconds": 1000,
+    "save_conv_log": true
+  },
+  "mineru": {
+    "enabled": true,
+    "default_engine": "marker",
+    "default_backend": "pipeline",
+    "venv_path": ".venv-mineru",
+    "formula_enable": true,
+    "table_enable": true,
+    "output_dir": "./converted",
+    "max_seconds": 1000,
+    "watchdog_timeout": 120
+  }
+}

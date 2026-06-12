@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>使用說明 — Marker-PDF Web Converter</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  <style>
+    body { background: #f8f9fa; }
+    .help-container { max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
+    .section-card { background: #fff; border-radius: 8px; padding: 1.5rem 2rem; margin-bottom: 1.5rem; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    .section-card h4 { color: #0d6efd; border-bottom: 2px solid #e9ecef; padding-bottom: .5rem; margin-bottom: 1rem; }
+    .param-name { font-family: monospace; background: #f1f3f5; padding: 1px 6px; border-radius: 4px; font-size: .9em; }
+    .stable-badge { background: #198754; color: #fff; font-size: .75em; padding: 2px 8px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+    table th { background: #f1f3f5; }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-dark bg-dark px-3">
+  <a class="navbar-brand mb-0 h1 text-decoration-none" href="/">
+    <i class="bi bi-file-earmark-pdf"></i> Marker-PDF Web Converter
+  </a>
+  <div class="d-flex align-items-center gap-3">
+    <a href="/" class="btn btn-outline-light btn-sm"><i class="bi bi-house"></i> 返回主頁</a>
+    <span class="badge {{ 'bg-success' if is_local else 'bg-info' }} fs-6">
+      {{ '本機模式' if is_local else '遠端模式' }}
+    </span>
+  </div>
+</nav>
+
+<div class="help-container">
+
+  <h2 class="my-4"><i class="bi bi-book"></i> 使用說明</h2>
+
+  <!-- ── 快速開始 ── -->
+  <div class="section-card">
+    <h4><i class="bi bi-lightning-charge"></i> 快速開始</h4>
+    <ol class="mb-0">
+      <li class="mb-2">
+        <strong>選擇 PDF 檔案</strong><br>
+        {% if is_local %}
+          本機模式：點選「本機瀏覽」直接選取電腦上的檔案路徑。
+        {% else %}
+          遠端模式：點選「上傳檔案」將 PDF 上傳至伺服器。
+        {% endif %}
+      </li>
+      <li class="mb-2">
+        <strong>確認設定</strong>（可選）<br>
+        左側設定面板已預載建議值，一般情況無需更改，直接使用預設即可。
+      </li>
+      <li class="mb-2">
+        <strong>開始轉換</strong><br>
+        點選「開始轉換」，進度條即時顯示轉換狀態。完成後點「下載」取得 Markdown 檔案。
+      </li>
+    </ol>
+  </div>
+
+  <!-- ── 本機 vs 遠端模式 ── -->
+  <div class="section-card">
+    <h4><i class="bi bi-shield-check"></i> 本機模式 vs 遠端模式</h4>
+    <table class="table table-sm table-bordered mb-0">
+      <thead><tr><th>功能</th><th>本機模式<br><small>127.0.0.1 存取</small></th><th>遠端模式<br><small>其他 IP 存取</small></th></tr></thead>
+      <tbody>
+        <tr><td>直接選取伺服器上的檔案</td><td class="text-center text-success">✔</td><td class="text-center text-danger">✘</td></tr>
+        <tr><td>上傳 PDF 後轉換</td><td class="text-center text-success">✔</td><td class="text-center text-success">✔</td></tr>
+        <tr><td>下載結果</td><td class="text-center text-success">✔</td><td class="text-center text-success">✔</td></tr>
+        <tr><td>查看 /api/health</td><td class="text-center text-success">✔</td><td class="text-center text-success">✔</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── 一般設定 ── -->
+  <div class="section-card">
+    <h4><i class="bi bi-sliders"></i> 一般設定說明</h4>
+    <table class="table table-sm table-bordered mb-0">
+      <thead><tr><th style="width:35%">選項</th><th>說明</th><th style="width:20%">建議值</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="param-name">輸出格式</span></td>
+          <td>轉換後的檔案格式。<strong>Markdown</strong> 相容性最佳，適合後續用 Obsidian、Notion 等工具開啟。</td>
+          <td>Markdown</td>
+        </tr>
+        <tr>
+          <td><span class="param-name">頁面範圍</span></td>
+          <td>只轉換指定頁面，格式如 <code>0-5,10</code>（從 0 開始計數）。留空代表全文轉換。</td>
+          <td>留空（全文）</td>
+        </tr>
+        <tr>
+          <td><span class="param-name">Force OCR</span></td>
+          <td>強制對所有頁面執行文字辨識，即使 PDF 已有嵌入文字。用於掃描型 PDF 或文字層損壞的情況。</td>
+          <td>僅掃描 PDF 開啟</td>
+        </tr>
+        <tr>
+          <td><span class="param-name">停用圖片提取</span></td>
+          <td>不將 PDF 中的圖片儲存到輸出目錄。可加快轉換速度並縮小輸出大小。</td>
+          <td>視需求</td>
+        </tr>
+        <tr>
+          <td><span class="param-name">分頁輸出</span></td>
+          <td>在 Markdown 中加入頁面分隔符號，方便對照原始 PDF 頁碼。</td>
+          <td>視需求</td>
+        </tr>
+        <tr>
+          <td><span class="param-name">以 HTML 格式輸出表格</span></td>
+          <td>將表格輸出為 HTML <code>&lt;table&gt;</code> 而非 GFM Markdown 表格。<br>
+            <strong>建議開啟</strong>：技術規格書常有合併儲存格（colspan/rowspan），GFM 不支援這種格式，HTML 表格才能完整保留結構。</td>
+          <td>✔ 開啟</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── 設定管理 ── -->
+  <div class="section-card">
+    <h4><i class="bi bi-gear"></i> 設定管理</h4>
+    <p>左側設定面板提供兩組按鈕：</p>
+    <table class="table table-sm table-bordered mb-0">
+      <thead><tr><th style="width:30%">按鈕</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>儲存設定</strong></td>
+          <td>將目前面板上的所有設定寫入 <code>settings.json</code>。下次啟動伺服器即自動載入。</td>
+        </tr>
+        <tr>
+          <td><strong>恢復預設值</strong></td>
+          <td>將所有設定一鍵恢復為出廠預設值。<strong>此操作無法復原</strong>，點擊後會顯示確認對話框。如果改亂了設定導致轉換異常，可以用這個按鈕一鍵再就。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── 效能設定 ── -->
+  <div class="section-card">
+    <h4><i class="bi bi-gpu-card"></i> 效能設定說明</h4>
+    <table class="table table-sm table-bordered mb-0">
+      <thead><tr><th style="width:35%">選項</th><th>說明</th><th style="width:20%">RTX 5090 建議值</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="param-name">計算裝置</span></td>
+          <td>選擇使用顯示卡（CUDA）或 CPU 執行 AI 模型。有 NVIDIA GPU 請一律選 CUDA。</td>
+          <td>CUDA</td>
+        </tr>
+        <tr>
+          <td><span class="param-name">Layout Batch Size</span></td>
+          <td>版面分析模型每批次處理的頁面數。數字越大速度越快，但需要更多 VRAM。</td>
+          <td>8</td>
+        </tr>
+        <tr>
+          <td><span class="param-name">Detection Batch Size</span></td>
+          <td>文字行偵測模型的批次大小。</td>
+          <td>8</td>
+        </tr>
+        <tr>
+          <td><span class="param-name">Recognition Batch Size</span></td>
+          <td>OCR 文字辨識模型的批次大小。</td>
+          <td>16</td>
+        </tr>
+        <tr>
+          <td><span class="param-name">Table Rec Batch Size</span></td>
+          <td>表格結構辨識模型的批次大小。</td>
+          <td>4</td>
+        </tr>
+        <tr>
+          <td><span class="param-name">High-res DPI</span></td>
+          <td>高解析度掃描的 DPI 設定。300 DPI 適合技術規格書的細字與圖表。</td>
+          <td>300</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── LLM 設定 ── -->
+  <div class="section-card">
+    <h4><i class="bi bi-robot"></i> Ollama LLM 設定說明</h4>
+    <p class="text-muted small mb-3">LLM（大型語言模型）用於改善表格辨識品質與頁面修正，需要本地安裝並啟動 Ollama 服務。</p>
+    <table class="table table-sm table-bordered mb-3">
+      <thead><tr><th style="width:35%">選項</th><th>說明</th><th style="width:20%">建議值</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="param-name">啟用 LLM</span></td>
+          <td>是否使用 LLM 進行表格修正與頁面品質改善。停用可加快轉換速度，但品質下降。</td>
+          <td>✔ 開啟</td>
+        </tr>
+        <tr>
+          <td><span class="param-name">模型</span></td>
+          <td>Ollama 中要使用的視覺語言模型名稱，需事先以 <code>ollama pull</code> 下載。</td>
+          <td>gemma4:e4b</td>
+        </tr>
+        <tr>
+          <td><span class="param-name">Max Image Px</span> <span class="stable-badge">穩定優先</span></td>
+          <td>
+            送給 Ollama 的圖片最大邊長（像素）。<br>
+            <strong>768px 是穩定組合的核心</strong>：SigLIP 每個 tile 256×256，768px 約產生 9 tiles → 2304 visual tokens，
+            與 <code>num_ctx=8192</code> 搭配有充足的 2× 緩衝空間。<br>
+            若改為 1280px 會產生約 25 tiles → 6400 tokens，必須同步將 <code>num_ctx</code> 設為 ≥ 16384，
+            否則必定因 KV Cache 溢位而卡死。
+          </td>
+          <td><strong>768</strong></td>
+        </tr>
+        <tr>
+          <td><span class="param-name">Num Context (num_ctx)</span> <span class="stable-badge">穩定優先</span></td>
+          <td>
+            Ollama 模型的 KV Cache 大小（token 數）。<br>
+            與 <code>max_image_px=768</code> 搭配：2304 visual tokens + prompt + response 約 4000 tokens，<code>8192</code> 提供充足緩衝。
+          </td>
+          <td><strong>8192</strong></td>
+        </tr>
+        <tr>
+          <td><span class="param-name">Timeout（秒）</span></td>
+          <td>每次 LLM 推理請求的逾時上限。gemma4 複雜表格單次推理可能需要 30–90 秒，建議設 180。</td>
+          <td>180</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="alert alert-success mb-0">
+      <i class="bi bi-check-circle-fill"></i>
+      <strong>RTX 5090 24GB 穩定組合</strong>（VRAM 使用約 19–21 GB，剩餘 3–5 GB 緩衝）：<br>
+      <code>max_image_px=768</code> + <code>num_ctx=8192</code> + <code>timeout=180</code><br>
+      <small class="text-muted">如需最高品質：max_image_px=1280 + num_ctx=16384，預估 VRAM ≈ 22.5 GB。確認顯卡可承受後再調整。</small>
+    </div>
+  </div>
+
+  <!-- ── 進階 LLM 處理器 ── -->
+  <div class="section-card">
+    <h4><i class="bi bi-sliders2"></i> 進階 LLM 處理器說明</h4>
+    <p class="text-muted small mb-3">以下三個處理器可在設定面板「進階 LLM 處理器」展開後個別開啟。全部依賴 Ollama LLM，啟用越多轉換時間越長。</p>
+    <table class="table table-sm table-bordered mb-3">
+      <thead><tr><th style="width:38%">處理器</th><th>說明</th><th style="width:15%">建議</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="param-name">LLMImageDescriptionProcessor</span></td>
+          <td>為 PDF 中每張圖片產生 alt-text 描述。適合含大量圖表的報告，讓 Markdown 輸出附有圖片說明。會增加轉換時間。</td>
+          <td>視需求</td>
+        </tr>
+        <tr>
+          <td><span class="param-name">LLMTableMergeProcessor</span></td>
+          <td>自動辨識並合併跨頁分割的同一張表格。規格書常有表格被分到兩頁，此處理器會嘗試合併回完整表格。</td>
+          <td>✔ 建議開啟</td>
+        </tr>
+        <tr>
+          <td><span class="param-name">LLMPageCorrectionProcessor</span></td>
+          <td>用 LLM 逐頁校正 OCR 辨識錯誤。適合掃描品質較差的 PDF，但<strong>大幅增加轉換時間</strong>（每頁多 1 次 LLM 呼叫）。</td>
+          <td>僅掃描 PDF</td>
+        </tr>
+      </tbody>
+    </table>
+    <table class="table table-sm table-bordered mb-0">
+      <thead><tr><th style="width:38%">參數</th><th>說明</th><th style="width:15%">建議值</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="param-name">max_rows_per_batch</span></td>
+          <td>LLM 每次處理的最大表格行數。值越小越穩定但較慢；值越大速度越快但 KV Cache 壓力增加。</td>
+          <td>40</td>
+        </tr>
+        <tr>
+          <td><span class="param-name">max_table_rows</span></td>
+          <td>超過此行數的表格直接跳過 LLM 處理（太大的表格 LLM 難以正確輸出）。</td>
+          <td>120</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── Prompt 預設 ── -->
+  <div class="section-card">
+    <h4><i class="bi bi-chat-left-text"></i> LLM Prompt 預設</h4>
+    <p class="text-muted small mb-3">
+      啟用 <strong>LLM頁面校正處理器</strong>時，可在設定面板選擇適合文件類型的 Prompt，不需手動輸入指令。
+    </p>
+    <table class="table table-sm table-bordered mb-3">
+      <thead><tr><th style="width:25%">預設名稱</th><th>適用場景</th><th style="width:30%">特點</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="param-name">通用型</span></td>
+          <td>一般 PDF、電子書，內容混合</td>
+          <td>重格式、修正標題層級，對以圖片為主的頁面輸出 <code>no_corrections</code></td>
+        </tr>
+        <tr>
+          <td><span class="param-name">Datasheet</span></td>
+          <td>硬體規格書、電子元件手冊</td>
+          <td>保留暫存器名稱、Hex 值、位欄定義；直接禁止發明或筆記內容</td>
+        </tr>
+        <tr>
+          <td><span class="param-name">論文/協會規範</span></td>
+          <td>學術論文、ISO/IEEE 標準文件</td>
+          <td>修正 LaTeX 公式、章節標題層級；保留引用編號和腳注</td>
+        </tr>
+        <tr>
+          <td><span class="param-name">自訂義</span></td>
+          <td>特殊格式需求</td>
+          <td>自行輸入完整指令文字，不受上方預設限制</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="alert alert-warning mb-0">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <strong>重要：</strong>不要在自訂義 Prompt 中要求模型輸出 JSON 格式（如
+      <code>{ "source_file": ... }</code>）。Marker 的 LLMPageCorrectionProcessor 期望的格式是
+      <code>{ "analysis": ..., "correction_type": ..., "blocks": [...] }</code>，
+      自行變更模式會造成每頁 400 錯誤。
+    </div>
+  </div>
+
+  <!-- ── 轉換逾時保護 ── -->
+  <div class="section-card">
+    <h4><i class="bi bi-shield-exclamation"></i> 轉換逾時保護</h4>
+    <p>伺服器內建兩層保護機制，防止 LLM 卡死導致整個佇列停頓：</p>
+    <table class="table table-sm table-bordered mb-0">
+      <thead><tr><th style="width:35%">機制</th><th>說明</th><th style="width:20%">預設值</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>無輸出逾時</td>
+          <td>subprocess 持續超過指定秒數沒有任何輸出，推斷 LLM 已卡死，自動終止並標記失敗。</td>
+          <td>600 秒</td>
+        </tr>
+        <tr>
+          <td>整體硬逾時</td>
+          <td>單一任務從開始到結束超過此時間上限，強制終止。</td>
+          <td>1800 秒</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="text-muted small mt-2 mb-0">若任務因逾時失敗，可在 <code>logs/&lt;task_id&gt;.conv.log</code> 找到完整的錯誤日誌。</p>
+  </div>
+
+  <!-- ── 輸出品質後處理 ── -->
+  <div class="section-card">
+    <h4><i class="bi bi-check2-circle"></i> 輸出品質後處理</h4>
+    <p class="text-muted small mb-3">
+      轉換完成後，系統自動對輸出 <code>.md</code> 檔案執行以下品質檢查與修正，結果記入日誌但不影響任務狀態。
+    </p>
+    <table class="table table-sm table-bordered mb-3">
+      <thead><tr><th style="width:35%">機制</th><th>說明</th><th style="width:20%">門檻設定</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>LLM 幻覺內容偵測</td>
+          <td>偵測常見占位符內容（如 <code># Title</code>、<code>- Item 1</code>）。若占比超過 5%，加入品質警告。</td>
+          <td>占非空行比 ≥ 5%</td>
+        </tr>
+        <tr>
+          <td>表格欄數不一致偵測</td>
+          <td>掃描 Pipe 表格與 HTML <code>&lt;table&gt;</code>，並考慮 rowspan carry-over 以避免對合法 HTML 產生偽陽性。壞行比超過 20% 才加入警告。</td>
+          <td>壞行比 &gt; 20%</td>
+        </tr>
+        <tr>
+          <td>OCR / 字型編碼文字修正</td>
+          <td>自動修正已知錯誤：
+            <ul class="mb-0 mt-1">
+              <li><strong>Cyrillic 字母 → Latin</strong>：部分 PDF 字型將 Cyrillic 碼點寫入相同外觀 Latin 位置（如 Cyrillic А → Latin A），單位欄可能出現看起來相同但機器無法比對的文字。</li>
+              <li><strong>OCR 誤讀修正</strong>：將已知廣募詞誤讀正解（如 <code>PCle</code> → <code>PCIe</code>）。</li>
+            </ul>
+          </td>
+          <td>自動執行，替換數記入日誌</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="text-muted small mb-0">
+      <i class="bi bi-info-circle"></i>
+      品質警告在轉換完成後顯示於任務文字旁（<i class="bi bi-exclamation-triangle text-warning"></i> 圖示旁邊）。字元修正不加警告，但可在 <code>logs/&lt;task_id&gt;.conv.log</code> 查看替換數量。
+    </p>
+  </div>
+
+  <!-- ── 系統監控 ── -->
+  <div class="section-card">
+    <h4><i class="bi bi-activity"></i> 系統監控</h4>
+    <p>透過 <code>GET /api/health</code> 可查看伺服器狀態：</p>
+    <pre class="bg-light p-3 rounded"><code>{
+  "status": "ok",
+  "worker_alive": true,
+  "queue_depth": 2,
+  "running_tasks": 1,
+  "pending_tasks": 1
+}</code></pre>
+    <p class="mb-0">
+      <strong>VRAM 監控（終端機）：</strong><br>
+      <code>watch -n 2 nvidia-smi --query-gpu=memory.used,memory.free --format=csv</code><br>
+      <span class="text-muted small">穩定組合目標：&lt; 22 GB；若持續超過 23 GB 建議降低 max_image_px。</span>
+    </p>
+  </div>
+
+  <!-- ── MinerU 引擎說明 ── -->
+  <div class="section-card">
+    <h4><i class="bi bi-cpu"></i> MinerU 引擎說明</h4>
+    <p class="text-muted small mb-3">
+      MinerU 是獨立的 PDF 轉換引擎，針對中文文件、科學論文、複雜表格和數學公式有更高精度。
+      在「轉換控制」面板選擇 <strong>MinerU</strong> 引擎即可使用，設定面板的其他選項不影響 MinerU。
+    </p>
+
+    <h6 class="mt-3">Pipeline vs Hybrid 後端比較</h6>
+    <table class="table table-sm table-bordered mb-3">
+      <thead><tr><th style="width:25%">項目</th><th>Pipeline（快速）</th><th>Hybrid（高精度）</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>處理方式</td>
+          <td>傳統 OCR + 版面偵測</td>
+          <td>OCR + VLM（InternVL2）頁面分析</td>
+        </tr>
+        <tr>
+          <td>速度</td>
+          <td class="text-success">快速（1–2s/頁）</td>
+          <td>較慢（首次 ~60s init，後續 ~1–2s/頁）</td>
+        </tr>
+        <tr>
+          <td>VRAM 需求</td>
+          <td>~2 GB（Surya 模型）</td>
+          <td>~4 GB（Surya + InternVL2 2.16 GB VLM）</td>
+        </tr>
+        <tr>
+          <td>中文辨識</td>
+          <td>良好</td>
+          <td class="text-success">優秀（VLM 語義理解）</td>
+        </tr>
+        <tr>
+          <td>數學公式</td>
+          <td>基本支援（-f flag）</td>
+          <td class="text-success">最佳（VLM + 公式辨識）</td>
+        </tr>
+        <tr>
+          <td>複雜表格</td>
+          <td>一般</td>
+          <td class="text-success">優秀</td>
+        </tr>
+        <tr>
+          <td>適用場景</td>
+          <td>一般文件、快速批次轉換</td>
+          <td>中文報告、學術論文、技術規格書</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="alert alert-info mb-3">
+      <i class="bi bi-info-circle-fill"></i>
+      <strong>VLM 首次啟動</strong>（Hybrid 後端）：第一次執行 Hybrid 模式需約 <strong>60 秒</strong> 進行
+      torch.compile 編譯與 CUDA Graph 捕獲。後續執行（快取命中）約 <strong>2 秒</strong>即完成初始化。
+      請耐心等候，進度欄位將顯示「VLM 初始化中（首次需 ~60s）」。
+    </div>
+
+    <h6 class="mt-3">VRAM 需求說明（RTX 5090 24GB）</h6>
+    <table class="table table-sm table-bordered mb-3">
+      <thead><tr><th>組合</th><th>約需 VRAM</th><th>建議</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>MinerU Pipeline 單獨執行</td>
+          <td>~2 GB</td>
+          <td>幾乎任何 GPU 均可</td>
+        </tr>
+        <tr>
+          <td>MinerU Hybrid 單獨執行</td>
+          <td>~4 GB（VLM 2.16 GB + Surya）</td>
+          <td>6 GB 以上 GPU</td>
+        </tr>
+        <tr>
+          <td>MinerU Hybrid + Ollama 同時執行</td>
+          <td>~12–14 GB（含 Ollama 模型）</td>
+          <td>系統自動卸載 Ollama 後再啟動 VLM</td>
+        </tr>
+        <tr>
+          <td>Marker + Ollama（原有引擎）</td>
+          <td>~12–19 GB（視批次大小）</td>
+          <td>使用穩定組合 max_image_px=768</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="text-muted small mb-0">
+      <i class="bi bi-shield-check"></i>
+      Hybrid 模式開始前，系統會自動偵測並卸載 Ollama 模型以釋放 VRAM（若 LLM 設定為 Ollama）。
+      兩個引擎均使用 FIFO 佇列，同一時間只執行一個轉換任務。
+    </p>
+  </div>
+
+  <!-- ── 轉換失敗排除 ── -->
+  <div class="section-card">
+    <h4><i class="bi bi-bug"></i> 轉換失敗排除</h4>
+    <table class="table table-sm table-bordered mb-3">
+      <thead><tr><th style="width:30%">症狀</th><th>可能原因</th><th>處理方式</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>任務顯示「逾時中斷」</td>
+          <td>LLM 推理卡死（VRAM 不足或 KV Cache 溢位）</td>
+          <td>確認 <code>max_image_px=768</code> 且 <code>num_ctx=8192</code>；查看 conv.log</td>
+        </tr>
+        <tr>
+          <td>CUDA out of memory</td>
+          <td>批次大小或圖片解析度過高</td>
+          <td>降低 <code>layout_batch_size</code> 和 <code>detection_batch_size</code> 至 4</td>
+        </tr>
+        <tr>
+          <td>Ollama 連線失敗</td>
+          <td>Ollama 服務未啟動</td>
+          <td>執行 <code>ollama serve</code>；設定中點「測試連線」確認</td>
+        </tr>
+        <tr>
+          <td>中文檔名轉換的任務找不到</td>
+          <td>檔案名稱含特殊字元</td>
+          <td>使用「上傳檔案」而非直接路徑（上傳後會自動重新命名）</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="mb-0"><strong>詳細日誌位置：</strong> <code>logs/&lt;task_id&gt;.conv.log</code>（每次轉換自動儲存）</p>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

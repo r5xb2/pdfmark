@@ -1,0 +1,40 @@
+# Python environment
+.venv/
+.venv-mineru/
+venv/
+
+# Byte-compiled / optimization
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/
+
+# Editor / IDE
+.vscode/
+.idea/
+
+# Caches
+.cache/
+.pytest_cache/
+
+# Project outputs and large folders
+converted/
+uploads/
+output*/
+logs/
+
+# PIDs and logs
+*.pid
+*.log
+
+# Misc
+.DS_Store
+Thumbs.db
+
+# Local-only git excludes
+.git/info/exclude
